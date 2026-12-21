@@ -70,10 +70,6 @@ jobs:
             dickname: "linux-amd64-musl"
           - tag: "CGO_ENABLED=0 GOARCH=arm64"
             dickname: "linux-arm64"
-          - tag: "GOOS=darwin GOARCH=arm64"
-            dickname: "darwin-arm64"
-          - tag: "GOOS=windows GOARCH=amd64"
-            dickname: "windows-amd64.exe"
 
     steps:
       - name: Set up Go

@@ -114,6 +114,7 @@ return view.extend({
 
     o = s.taboption("main", form.Value, "https_port", _("HTTPS Listen Port"));
     o.depends("tls_enabled", "1");
+    o.retain = true;
     o.datatype = "port";
     o.placeholder = "443";
 
@@ -125,6 +126,7 @@ return view.extend({
       _("Path to your .crt / .cer file"),
     );
     o.depends("tls_enabled", "1");
+    o.retain = true;
     o.placeholder = "/root/.acme.sh/your_domain/fullchain.cer";
 
     o = s.taboption(
@@ -135,10 +137,12 @@ return view.extend({
       _("Path to your .key / .pem file"),
     );
     o.depends("tls_enabled", "1");
+    o.retain = true;
     o.placeholder = "/root/.acme.sh/your_domain/your_domain.key";
 
     o = s.taboption("main", form.Flag, "h3_enable", _("Enable HTTP3"));
     o.depends("tls_enabled", "1");
+    o.retain = true;
 
     o = s.taboption(
       "main",
@@ -172,10 +176,12 @@ return view.extend({
 
     o = s.taboption("main", form.Flag, "log_enable", _("Enable Logging"));
     o.default = "1";
+    o.rmempty = false;
 
     o = s.taboption("main", form.Value, "log_max_size", _("Max log size (MB)"));
     o.datatype = "uinteger";
     o.depends("log_enable", "1");
+    o.retain = true;
     o.placeholder = "5";
 
     o = s.taboption(
@@ -187,6 +193,7 @@ return view.extend({
     );
     o.datatype = "uinteger";
     o.depends("log_enable", "1");
+    o.retain = true;
     o.default = "30";
     o.placeholder = "30";
 
@@ -199,6 +206,7 @@ return view.extend({
     );
     o.datatype = "uinteger";
     o.depends("log_enable", "1");
+    o.retain = true;
     o.default = "28";
     o.placeholder = "28";
 
@@ -210,6 +218,7 @@ return view.extend({
       _("Compress old log files after rotation to save storage space."),
     );
     o.depends("log_enable", "1");
+    o.retain = true;
     o.default = "0";
 
     o = s.taboption(
@@ -222,6 +231,7 @@ return view.extend({
       ),
     );
     o.depends("log_enable", "1");
+    o.retain = true;
     o.default = "0";
 
     o = s.taboption(

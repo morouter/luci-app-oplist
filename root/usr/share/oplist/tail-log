@@ -3,21 +3,20 @@
 LOG=/etc/openlist/log/log.log
 START=${1:-}
 
-if [ ! -f "$LOG" ]; then
-    echo "Log file not found: $LOG" >&2
-    exit 1
-fi
-
 case "$START" in
-    '')
-        # Plain invocation: behave like a plain `tail -n 1000`.
-        exec tail -n 1000 "$LOG"
-        ;;
     *[!0-9]*)
         echo "Invalid line number: $START" >&2
         exit 1
         ;;
 esac
+
+if [ ! -e "$LOG" ]; then
+    # Logging may have been disabled since the first start.
+    [ -z "$START" ] || echo 0
+    exit 0
+fi
+
+[ -n "$START" ] || exec tail -n 1000 "$LOG"
 
 # awk counts the final unterminated line as well, keeping the reported
 # total in sync with `tail -n +N` line numbering.

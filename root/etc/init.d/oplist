@@ -31,15 +31,17 @@ update_config() {
 
 start_service() {
     config_load oplist
-    local enabled
+    local enabled log_enable
     config_get_bool enabled main enabled 0
     [ "$enabled" -eq 0 ] && return
 
-    mkdir -p "$CONF_DIR" "$CONF_DIR/log"
-
-    # Logs may contain sensitive data.
-    touch "$LOG_FILE" 2>/dev/null
-    chmod 600 "$LOG_FILE" 2>/dev/null
+    mkdir -p "$CONF_DIR" || return 1
+    config_get_bool log_enable main log_enable 1
+    if [ "$log_enable" -eq 1 ]; then
+        # Logs may contain sensitive data.
+        (umask 077; mkdir -p "$CONF_DIR/log" && touch "$LOG_FILE") || return 1
+        chmod 600 "$LOG_FILE" || return 1
+    fi
 
     if [ ! -x "$BINARY" ]; then
         logger -t oplist "openlist binary not found: $BINARY"
@@ -53,11 +55,14 @@ start_service() {
     update_config || return 1
 
     procd_open_instance "instance1"
-    # procd can only forward stdout/stderr to syslog, so wrap the command to
-    # keep the service output in the same log file the LuCI log page reads.
-    procd_set_param command /bin/sh -c \
-        'exec "$1" server --data "$2" >>"$3" 2>&1' sh \
-        "$BINARY" "$CONF_DIR" "$LOG_FILE"
+    if [ "$log_enable" -eq 1 ]; then
+        # Capture startup messages for the LuCI log viewer.
+        procd_set_param command /bin/sh -c \
+            'exec "$1" server --data "$2" >>"$3" 2>&1' sh \
+            "$BINARY" "$CONF_DIR" "$LOG_FILE"
+    else
+        procd_set_param command "$BINARY" server --data "$CONF_DIR"
+    fi
     procd_set_param respawn
     procd_close_instance
 }

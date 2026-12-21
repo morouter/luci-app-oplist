@@ -92,6 +92,9 @@ if (config.scheme.force_https) {
 		require_readable_file(key_file, 'TLS private key');
 		config.scheme.key_file = key_file;
 	}
+} else {
+	// force_https controls redirects, not the HTTPS listener.
+	config.scheme.https_port = -1;
 }
 
 config.scheme.enable_h3 = config.scheme.force_https && get_bool('h3_enable', false);
