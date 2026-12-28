@@ -9,6 +9,10 @@ on:
 permissions:
   contents: write
 
+concurrency:
+  group: oplist-release
+  cancel-in-progress: false
+
 jobs:
   Frontend:
     name: Build frontend
@@ -142,6 +146,8 @@ jobs:
     runs-on: ubuntu-latest
     env:
       project_name: "luci-app-oplist"
+      # Only one matrix job publishes the shared language packages.
+      i18n_files: ${{ matrix.patch_arch == 'x86_64' && 'luci-i18n-oplist-*.apk' || '' }}
     strategy:
       fail-fast: false
       matrix:
@@ -223,7 +229,7 @@ jobs:
         with:
           tag_name: V${{ steps.get_version.outputs.version }}
           files: |
-            luci-i18n-oplist-*.apk
+            ${{ env.i18n_files }}
             luci-app-oplist-${{ steps.get_version.outputs.version }}-${{ matrix.patch_arch }}.apk
           body: |
             # 📝 Release Notes
@@ -234,6 +240,6 @@ jobs:
       - name: Send to mirror
         uses: moaeiou/moaeiou/actions/rsync@main
         with:
-          local: luci-app-oplist-${{ matrix.patch_arch }}.apk luci-i18n-oplist-*.apk
+          local: luci-app-oplist-${{ matrix.patch_arch }}.apk ${{ env.i18n_files }}
           remote: luci-app/oplist/
           key: ${{ secrets.SSH_KEY }}
