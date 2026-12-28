@@ -72,8 +72,8 @@ jobs:
             dickname: "linux-amd64-glibc"
           - tag: "CGO_ENABLED=0 CC=musl-gcc"
             dickname: "linux-amd64-musl"
-          - tag: "CGO_ENABLED=0 GOARCH=arm64"
-            dickname: "linux-arm64"
+          - tag: 'CGO_ENABLED=1 GOOS=linux GOARCH=arm64 CC="zig cc -target aarch64-linux-musl" CXX="zig c++ -target aarch64-linux-musl"'
+            dickname: "linux-arm64-musl"
 
     steps:
       - name: Set up Go
@@ -93,6 +93,10 @@ jobs:
         with:
           name: Frontend
           path: public/dist
+
+      - name: Set up Zig for ARM64 musl
+        if: matrix.dickname == 'linux-arm64-musl'
+        uses: mlugg/setup-zig@main
 
       - name: Build OpenList Backend
         shell: bash
@@ -114,7 +118,22 @@ jobs:
             -X 'github.com/OpenListTeam/OpenList/v4/internal/conf.Version=$version' \
             -X 'github.com/OpenListTeam/OpenList/v4/internal/conf.WebVersion=$webVersion'"
 
+          if [[ "${{ matrix.dickname }}" == "linux-arm64-musl" ]]; then
+            ldflags+=" -linkmode=external -extldflags=-static"
+          fi
           ${{ matrix.tag }} go build -ldflags "$ldflags" -o ./openlist-${{ matrix.dickname }} .
+
+      - name: Verify static ARM64 musl build
+        if: matrix.dickname == 'linux-arm64-musl'
+        shell: bash
+        run: |
+          binary=./openlist-linux-arm64-musl
+          file "$binary"
+          readelf -h "$binary" | grep -q 'Machine:.*AArch64'
+          if readelf -l -d "$binary" | grep -E 'INTERP|NEEDED'; then
+            echo "Unexpected runtime dependency in static build"
+            exit 1
+          fi
 
       - name: Release
         uses: softprops/action-gh-release@master
@@ -157,10 +176,10 @@ jobs:
             dickname: "linux-amd64-musl"
           - patch_arch: "aarch64_generic"
             sdk_arch: "rockchip-armv8"
-            dickname: "linux-arm64"
+            dickname: "linux-arm64-musl"
           - patch_arch: "aarch64_cortex-a53"
             sdk_arch: "mediatek-filogic"
-            dickname: "linux-arm64"
+            dickname: "linux-arm64-musl"
 
     steps:
       - name: Checkout
